@@ -12,9 +12,9 @@
 
   // ---- blocks move from the reference that shows them onto the blurred target
   (function () {
-    const N = 16, NAMES = ["books", "circus", "globe", "tearoom"].filter(n => D.hero[n]), COLOR = ["#ffffff", "#2f7fe0", "#ef7d22", "#22a366"], START = [2.3, -.1, .7, 1.5], SPREAD = 1.4, FLY = .85, DONE = 4.9, NEXT = 9.2, OPEN = 2;
+    const N = 16, NAMES = ["books", "circus", "globe", "tearoom"].filter(n => D.hero[n]), COLOR = ["#ffffff", "#2f7fe0", "#ef7d22", "#22a366"], START = [2.5, .9, 1.7, 2.5], SPREAD = 1.4, FLY = .85, DONE = 5.3, NEXT = 9.6;
     const canvas = $("#transfer canvas"), g = canvas.getContext("2d"), landed = make("canvas", { width: 1024, height: 1024 }), lg = landed.getContext("2d");
-    let k = 0, clock = 0, last = 0, L, scene, visible = false, first = true, intro = false;
+    let k = 0, clock = 0, last = 0, L, scene, visible = false;
     const cache = {}, mark = thumbs($("#transfer .thumbs"), NAMES, n => `assets/hero/${n}/thumb.webp`, i => show(i));
 
     function get(n) {
@@ -27,34 +27,31 @@
       s.ready = Promise.all([s.blurred, s.out, ...s.refs].map(i => i.decode().catch(() => i.complete || new Promise(r => { i.onload = i.onerror = r; })))); return cache[n] = s;
     }
     function layout() {
-      // four small photos (the blurred target and three references), an arrow, the restored picture
-      const w = canvas.clientWidth, dpr = Math.min(2, devicePixelRatio || 1), narrow = w < 620, gap = 8, wide = narrow ? 0 : 74; let h, T, I, r;
-      if (narrow) { r = (w - 3 * gap) / 4; I = [0, 1, 2, 3].map(i => ({ x: i * (r + gap), y: 0, s: r })); T = { x: 0, y: r + 14, s: w }; h = r + 14 + w; }
-      else { const s = Math.min(348, (w - wide) / 2), x0 = (w - 2 * s - wide) / 2; r = (s - gap) / 2; I = [0, 1, 2, 3].map(i => ({ x: x0 + (i % 2) * (r + gap), y: (i >> 1) * (r + gap), s: r })); T = { x: x0 + s + wide, y: 0, s }; h = s; }
-      h = Math.ceil(h) + 28; if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.height = h + "px"; }
-      L = { w, h, dpr, T, B: I[0], R: I.slice(1), wide, narrow };
+      // one block of pictures: three references beside the target (above it on a phone), the same gap everywhere
+      const w = canvas.clientWidth, dpr = Math.min(2, devicePixelRatio || 1), narrow = w < 560, gap = narrow ? 8 : 10, s = narrow ? w : 432, r = (s - 2 * gap) / 3, x0 = narrow ? 0 : (w - s - r - gap) / 2;
+      const R = [0, 1, 2].map(i => narrow ? { x: i * (r + gap), y: 0, s: r } : { x: x0, y: i * (r + gap), s: r }), T = narrow ? { x: 0, y: r + gap, s } : { x: x0 + r + gap, y: 0, s }, h = Math.ceil(T.y + s);
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); canvas.style.height = h + "px"; }
+      L = { w, h, dpr, T, R, narrow };
     }
     function round(b, r) { g.beginPath(); g.roundRect ? g.roundRect(b.x, b.y, b.s, b.s, r) : g.rect(b.x, b.y, b.s, b.s); }
-    function note(s, x, y, strong) { g.font = `${strong ? 700 : 400} 15px "Google Sans", "Segoe UI", sans-serif`; g.fillStyle = strong ? "#17804b" : "#626a73"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(s, x, y); g.textAlign = "left"; }
+    function name(s, b, size, a) {
+      if (a <= 0) return; g.save(); round(b, 9); g.clip(); g.globalAlpha = a; const top = b.y + b.s - 3.2 * size, f = g.createLinearGradient(0, top, 0, b.y + b.s); f.addColorStop(0, "rgba(10,12,15,0)"); f.addColorStop(1, "rgba(10,12,15,.78)"); g.fillStyle = f; g.fillRect(b.x, top, b.s, 3.2 * size);
+      g.font = `500 ${size}px "Google Sans", "Segoe UI", sans-serif`; g.fillStyle = "#fff"; g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillText(s, b.x + .8 * size, b.y + b.s - .75 * size); g.restore();
+    }
     function draw(t) {
       const { T, R } = L, q = T.s / N, S = scene, u = 1024 / N; g.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); g.clearRect(0, 0, L.w, L.h); g.imageSmoothingQuality = "high";
       // references: a photo turns dark except for the blocks that have been taken from it
       R.forEach((b, i) => {
-        const im = S.refs[i], f = b.s / 512, dim = .55 * clamp((t - START[i + 1] + .25) / .5, 0, 1) * clamp((DONE + 1.4 - t) / .6, 0, 1); g.save(); round(b, 8); g.clip(); g.drawImage(im, b.x, b.y, b.s, b.s);
+        const im = S.refs[i], f = b.s / 512, dim = .55 * clamp((t - START[i + 1] + .25) / .5, 0, 1) * clamp((DONE + 1.4 - t) / .6, 0, 1); g.save(); round(b, 9); g.clip(); g.drawImage(im, b.x, b.y, b.s, b.s);
         if (dim > 0) { g.fillStyle = `rgba(14,17,21,${dim})`; g.fillRect(b.x, b.y, b.s, b.s); for (const e of S.blocks) if (e.r === i + 1 && t > e.t - .12) { const z = e.size, x = e.cx - z / 2, y = e.cy - z / 2; g.drawImage(im, x, y, z, z, b.x + x * f, b.y + y * f, z * f, z * f); } }
-        g.restore(); g.lineWidth = 3; g.strokeStyle = COLOR[i + 1]; round({ x: b.x + 1.5, y: b.y + 1.5, s: b.s - 3 }, 7); g.stroke();
+        g.restore(); name(`Reference ${i + 1}`, b, L.narrow ? 12 : 13.5, 1); g.lineWidth = 3; g.strokeStyle = COLOR[i + 1]; round({ x: b.x + 1.5, y: b.y + 1.5, s: b.s - 3 }, 8); g.stroke();
       });
-      const B = L.B, y = L.h - 7; g.save(); round(B, 8); g.clip(); g.drawImage(S.blurred, B.x, B.y, B.s, B.s); g.restore();
-      if (!L.narrow) {
-        note("Blurred target and three references", B.x + T.s / 2, y); const x = T.x - L.wide / 2, m = T.s / 2; g.strokeStyle = "#8b939c"; g.lineWidth = 2.5; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(x - 17, m); g.lineTo(x + 17, m); g.moveTo(x + 9, m - 8); g.lineTo(x + 17, m); g.lineTo(x + 9, m + 8); g.stroke();
-      }
-      note("Verbatim", T.x + T.s / 2, y, true);
-      // target
-      g.save(); round(T, 10); g.clip(); g.fillStyle = "#f4f5f7"; g.fillRect(T.x, T.y, T.s, T.s); g.globalAlpha = .3; g.drawImage(S.blurred, T.x, T.y, T.s, T.s); g.globalAlpha = 1;
+      // target: the blurred picture, then block by block the restored one
+      g.save(); round(T, 9); g.clip(); g.drawImage(S.blurred, T.x, T.y, T.s, T.s);
       for (const e of S.blocks) if (!e.down && t >= e.t + FLY) { lg.drawImage(S.out, e.x * 32, e.y * 32, 32, 32, e.x * u, e.y * u, u, u); e.down = true; }
       if (t > START[1]) g.drawImage(landed, T.x, T.y, T.s, T.s);
-      if (t < 0 || t > DONE - .5) { g.globalAlpha = t < 0 ? clamp(-t / .35, 0, 1) : clamp((t - DONE + .5) / .5, 0, 1); g.drawImage(S.out, T.x, T.y, T.s, T.s); g.globalAlpha = 1; }
-      g.restore();
+      const clear = clamp((t - DONE + .5) / .5, 0, 1); if (clear) { g.globalAlpha = clear; g.drawImage(S.out, T.x, T.y, T.s, T.s); g.globalAlpha = 1; }
+      g.restore(); name("Blurred target", T, 17, clamp((START[1] + 1.6 - t) / .5, 0, 1)); name("Verbatim", T, 17, clear);
       // blocks on their way
       for (const e of S.blocks) {
         const p = (t - e.t) / FLY; if (p <= 0 || p >= 1) continue; const m = ease(p), x1 = T.x + (e.x + .5) * q, y1 = T.y + (e.y + .5) * q;
@@ -65,11 +62,11 @@
         if (mix) { g.globalAlpha = mix; g.drawImage(S.out, e.x * 32, e.y * 32, 32, 32, x - s / 2, y - s / 2, s, s); g.globalAlpha = 1; }
         g.lineWidth = 1.5; g.strokeStyle = COLOR[e.r]; g.globalAlpha = 1 - mix; g.strokeRect(x - s / 2, y - s / 2, s, s); g.globalAlpha = 1;
       }
-      if (t > NEXT - .45 && !calm) { g.fillStyle = `rgba(255,255,255,${clamp((t - NEXT + .45) / .45, 0, 1)})`; g.fillRect(0, 0, L.w, L.h); } else if (t >= 0 && t < .3 && !calm && !intro) { g.fillStyle = `rgba(255,255,255,${1 - t / .3})`; g.fillRect(0, 0, L.w, L.h); }
+      if (t > NEXT - .45 && !calm) { g.fillStyle = `rgba(255,255,255,${clamp((t - NEXT + .45) / .45, 0, 1)})`; g.fillRect(0, 0, L.w, L.h); } else if (t < .3 && !calm) { g.fillStyle = `rgba(255,255,255,${1 - t / .3})`; g.fillRect(0, 0, L.w, L.h); }
     }
     function show(i) {
       const n = NAMES[k = i], s = get(n); mark(i);
-      s.ready.then(() => { if (NAMES[k] !== n) return; scene = s; s.blocks.forEach(e => { e.down = false; }); lg.clearRect(0, 0, 1024, 1024); clock = calm ? DONE + .1 : first ? -OPEN : 0; intro = first; first = false; layout(); draw(clock); get(NAMES[(i + 1) % NAMES.length]); });
+      s.ready.then(() => { if (NAMES[k] !== n) return; scene = s; s.blocks.forEach(e => { e.down = false; }); lg.clearRect(0, 0, 1024, 1024); clock = calm ? DONE + .1 : 0; layout(); draw(clock); get(NAMES[(i + 1) % NAMES.length]); });
     }
     function tick(now) {
       const d = Math.min(.05, (now - last) / 1000); last = now;
