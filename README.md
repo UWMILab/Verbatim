@@ -9,21 +9,11 @@ Verbatim restores a blurred photo with the help of three other views of the same
 Python 3.12 and an NVIDIA GPU with bfloat16 support.
 
 ```bash
-git clone https://github.com/VANILAAAAAAAA/Verbatim.git
+git clone --depth 1 https://github.com/VANILAAAAAAAA/Verbatim.git
 cd Verbatim
 pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128
 hf download Wan-AI/Wan2.1-VACE-1.3B-diffusers --include "transformer/*" --include "vae/*" --local-dir wan-base
 ```
-
-`estimate_depth.py` and the `prepare_*.py` scripts run [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3), which uses numpy 1, in an environment of its own. The examples already contain their depth.
-
-```bash
-python3.12 -m venv depth-env
-depth-env/bin/pip install -r requirements-depth.txt --extra-index-url https://download.pytorch.org/whl/cu130
-depth-env/bin/pip install --no-deps git+https://github.com/ByteDance-Seed/Depth-Anything-3.git@3d835ec1a5802d64a8b8b15f817a1ab54809bfe4
-```
-
-The first run downloads the model DA3NESTED-GIANT-LARGE (6.8 GB).
 
 ## Inference
 
@@ -31,9 +21,11 @@ The first run downloads the model DA3NESTED-GIANT-LARGE (6.8 GB).
 python infer.py examples/inputs outputs --base wan-base
 ```
 
-This restores the three examples. Our results are in `examples/outputs`, the clean photos in `examples/labels`.
+This restores the three examples. Our results are in `examples/outputs`, the clean photos in `examples/clean`.
 
-To use your own photos, save four views, target first, in one NPZ file:
+## Your own photos
+
+Save four views, target first, in one NPZ file:
 
 | Array | Shape | Content |
 |---|---|---|
@@ -41,42 +33,45 @@ To use your own photos, save four views, target first, in one NPZ file:
 | `K` | 4 x 3 x 3 | intrinsics, integer pixel centres |
 | `T` | 4 x 4 x 4 | camera-to-world matrices, OpenCV axes |
 
-Put the files in one folder, here `my_photos`, then add the depth and restore them:
+The depth comes from [Depth Anything 3](https://github.com/ByteDance-Seed/Depth-Anything-3), which uses numpy 1, in an environment of its own:
+
+```bash
+python3.12 -m venv depth-env
+depth-env/bin/pip install -r requirements-depth.txt --extra-index-url https://download.pytorch.org/whl/cu130
+depth-env/bin/pip install --no-deps git+https://github.com/ByteDance-Seed/Depth-Anything-3.git@3d835ec1a5802d64a8b8b15f817a1ab54809bfe4
+```
+
+Put the files in one folder, here `my_photos`, add the depth and restore them:
 
 ```bash
 depth-env/bin/python estimate_depth.py my_photos data/my_photos
 python infer.py data/my_photos outputs/my_photos --base wan-base
 ```
 
-The first command estimates the depth, scales it to your cameras and saves it as `Z` (4 x 512 x 512, in the units of `T`).
+`estimate_depth.py` scales the depth to your cameras and saves it as `Z` (4 x 512 x 512). Its first run downloads the model DA3NESTED-GIANT-LARGE (6.8 GB).
+
+## Training
+
+```bash
+python train.py --data data/train --base wan-base --out runs/verbatim
+```
+
+`data/train/inputs` holds four-view NPZ files with depth and a blurred target, and `data/train/clean` the clean target of each as a PNG file of the same name. Training continues from our weights, or from Wan 2.1 with `--scratch`.
 
 ## Configuration
 
 | Setting | Value |
 |---|---|
 | Views | 1 target and 3 references, 512 x 512 |
-| Sampling | 25 Euler steps from t = 1/2, empty prompt, seed 4242 |
+| Sampling | 25 Euler steps from t = 1/2, empty prompt |
 | LoRA | rank 16, self-attention and feed-forward layers of the DiT and VACE blocks |
-| Training | AdamW, learning rate 3e-5, weight decay 0.01, 2 samples per update |
-
-`infer.py --variant` selects the weights: `verbatim` (default) or one of the ablations `no_view_loss`, `joint` and `joint_unaligned`.
-
-## Training
-
-```bash
-depth-env/bin/python prepare_groups.py train raw/Hypersim data/train
-python train.py --data data/train --base wan-base --out runs/verbatim
-```
-
-These commands run the first stage, 114 updates on 76 groups. In the second stage, training continues once through the 5,760 groups of `splits/train_groups.csv`.
-
-## Data and evaluation
-
-[DATA.md](DATA.md) lists the data of every experiment, where to download it, and the evaluation commands.
+| Training data | [Hypersim](https://github.com/apple/ml-hypersim) |
+| Training | AdamW, weight decay 0.01, 2 samples per update, about 3,000 updates |
+| Learning rate | 3e-5, 2e-5 after 114 updates, 1.5e-5 after another 192 |
 
 ## License
 
-[Apache License 2.0](LICENSE). Wan 2.1, Depth Anything 3 and the data sets have their own licenses. The example photos are from [RealX3D](https://huggingface.co/datasets/ToferFish/RealX3D) (MIT).
+[Apache License 2.0](LICENSE). Wan 2.1 and Depth Anything 3 have their own licenses. The example photos are from [RealX3D](https://huggingface.co/datasets/ToferFish/RealX3D) (MIT).
 
 ## Citation
 

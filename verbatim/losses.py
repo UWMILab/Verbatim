@@ -50,8 +50,7 @@ def view_loss(record, frames, truth):
     return F.l1_loss(read, truth) + gradient_l1(read, truth)
 
 
-def training_loss(net, image_loss, frames, masks, truth, rng, variant="verbatim"):
-    joint = variant.startswith("joint")
+def training_loss(net, image_loss, frames, masks, truth, rng):
     with torch.no_grad():
         c, ctl = encode(net.codec, frames, masks)
         clean = net.codec.encode(truth).float()
@@ -59,14 +58,9 @@ def training_loss(net, image_loss, frames, masks, truth, rng, variant="verbatim"
         eps = torch.randn(c.shape, generator=rng).cuda()
         z, goal = target_path(clean, c[:, :, 0].float(), eps[:, :, 0], t)
 
-    layers = VIEW_LAYERS if variant == "verbatim" else ()
-    v, record = velocities(net, states(c, z, eps, t), ctl, t, layers)
-    if joint:
-        goals = torch.cat((goal[:, :, None], eps[:, :, 1:] - c[:, :, 1:].float()), 2)
-        flow = F.mse_loss(v, goals)
-    else:
-        flow = F.mse_loss(v[:, :, 0], goal)
-    view = view_loss(record, frames, truth) if layers else flow.new_zeros(())
+    v, record = velocities(net, states(c, z, eps, t), ctl, t, VIEW_LAYERS)
+    flow = F.mse_loss(v[:, :, 0], goal)
+    view = view_loss(record, frames, truth)
 
     y, x = torch.randint(0, 65 - CROP, (2,), generator=rng).tolist()
     estimate = z - t * v[:, :, 0]

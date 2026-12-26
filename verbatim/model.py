@@ -7,7 +7,7 @@ import torch
 from safetensors.torch import load_file
 from torch.nn import functional as F
 
-WEIGHTS = Path(__file__).resolve().parents[1] / "weights"
+WEIGHTS = Path(__file__).resolve().parents[1] / "weights/verbatim.safetensors"
 LORA_LAYERS = (
     "attn1.to_q",
     "attn1.to_k",
@@ -79,7 +79,9 @@ class Codec:
 
 
 class Network:
-    def __init__(self, base, checkpoint, train=False):
+    """The transformer with LoRA weights from a checkpoint, or untrained ones without it."""
+
+    def __init__(self, base, checkpoint=WEIGHTS, train=False):
         from diffusers import WanVACETransformer3DModel
         from peft import LoraConfig
 
@@ -100,12 +102,13 @@ class Network:
         tr.requires_grad_(False).cuda().eval()
         self.transformer = tr
         self.params = {name: p for name, p in tr.named_parameters() if "lora_" in name}
-        state = load_file(checkpoint)
-        if state.keys() != self.params.keys():
-            raise ValueError(f"{checkpoint} does not hold the LoRA weights of this model")
-        with torch.no_grad():
-            for name, p in self.params.items():
-                p.copy_(state[name])
+        if checkpoint is not None:
+            state = load_file(checkpoint)
+            if not self.params.keys() <= state.keys():
+                raise ValueError(f"{checkpoint} does not hold the LoRA weights of this model")
+            with torch.no_grad():
+                for name, p in self.params.items():
+                    p.copy_(state[name])
         if train:
             import torch.utils.checkpoint as ck
 
@@ -114,6 +117,6 @@ class Network:
                 p.data = p.data.float()
                 p.requires_grad_(True)
             tr.enable_gradient_checkpointing(functools.partial(ck.checkpoint, use_reentrant=False))
-        text = load_file(WEIGHTS / "empty_prompt.safetensors")["text"]
-        self.text = text.to(torch.bfloat16).cuda()
+        text = load_file(WEIGHTS)["empty_prompt"]
+        self.text = F.pad(text, (0, 0, 0, 512 - text.shape[1])).cuda()
         self.codec = Codec(str(base))

@@ -19,7 +19,7 @@ def load_da3(path=DA3):
             raise
         raise SystemExit(
             "Depth Anything 3 is not installed here. Run this script with depth-env/bin/python, "
-            "see Installation in README.md."
+            "see README.md."
         ) from None
 
     return DepthAnything3.from_pretrained(str(path)).cuda().eval()

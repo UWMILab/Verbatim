@@ -58,22 +58,17 @@ def view_weights(record):
 
 
 @torch.no_grad()
-def predict(net, c, ctl, seed, joint=False):
-    """Sample the target latent and average the view weights over the steps.
+def predict(net, c, ctl, seed):
+    """Sample the target latent.
 
-    Only the target is integrated, and the references are rebuilt from their own latents at
-    each time. With joint, all four views are integrated.
+    Only the target is integrated. The references are rebuilt from their own latents at each
+    time.
     """
     eps = torch.randn(c.shape, generator=torch.Generator().manual_seed(seed)).to(c.device)
-    z = (c.float() + eps) * 0.5
-    if not joint:
-        z = z[:, :, 0]
+    z = ((c.float() + eps) * 0.5)[:, :, 0]
     times = path_time(torch.linspace(1.0, 0.0, STEPS + 1, dtype=torch.float64)).tolist()
-    weights = []
     for t, next_t in pairwise(times):
         time = torch.full((1,), t, device=c.device)
-        x = z if joint else states(c, z, eps, time)
-        v, record = velocities(net, x, ctl, time, VIEW_LAYERS)
-        weights.append(view_weights(record))
-        z = z + (next_t - t) * (v if joint else v[:, :, 0])
-    return z[:, :, 0].contiguous() if joint else z, torch.stack(weights).mean(0)
+        v, _ = velocities(net, states(c, z, eps, time), ctl, time)
+        z = z + (next_t - t) * v[:, :, 0]
+    return z

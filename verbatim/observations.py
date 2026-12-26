@@ -14,8 +14,8 @@ LOW_PASS = 8.0  # sigma in pixels
 def project(raw, K, T, Z, device="cuda"):
     """Project each reference into the target camera.
 
-    Returns four frames, their 128 x 128 masks and their views: the target first, then the
-    references by decreasing coverage. A mask is 1 where the model has to fill in. Uncovered
+    Returns four frames and their 128 x 128 masks: the target first, then the references by
+    decreasing coverage. A mask is 1 where the model has to fill in. Uncovered
     pixels and missing references show the target, and each reference takes the low band of the
     target.
     """
@@ -29,16 +29,14 @@ def project(raw, K, T, Z, device="cuda"):
         count = int(valid.sum())
         if count >= MIN_COVERAGE:
             color = warp(rgb[i], xy, valid, scale=local_scale(xy, valid)).clamp(-1, 1)
-            sources.append((count, i, color * valid[None].float(), valid))
+            sources.append((count, color * valid[None].float(), valid))
     sources.sort(key=lambda s: -s[0])
-    order = [0] + [s[1] for s in sources]
-    order += [i for i in range(4) if i not in order]
 
     target = rgb[0]
     low = gaussian(target, LOW_PASS)
     frames = [target]
     masks = [target.new_ones(128, 128)]
-    for _, _, color, valid in sources:
+    for _, color, valid in sources:
         color, valid = close_pinholes(color, valid)
         whole = torch.where(valid[None], color, target)
         adjusted = whole - gaussian(whole, LOW_PASS) + low
@@ -47,16 +45,7 @@ def project(raw, K, T, Z, device="cuda"):
     while len(frames) < 4:
         frames.append(target)
         masks.append(masks[0])
-    return torch.stack(frames), torch.stack(masks), order
-
-
-def observe(raw, K, T, Z, aligned=True, device="cuda"):
-    if aligned:
-        return project(raw, K, T, Z, device=device)
-    frames = torch.as_tensor(np.ascontiguousarray(raw), device=device, dtype=torch.float32)
-    masks = frames.new_zeros(4, 128, 128)
-    masks[0] = 1
-    return frames, masks, [0, 1, 2, 3]
+    return torch.stack(frames), torch.stack(masks)
 
 
 @torch.no_grad()

@@ -1,6 +1,5 @@
-"""Four-view inputs and the Hypersim training stream."""
+"""Four-view inputs and the training stream."""
 
-import csv
 from pathlib import Path
 
 import cv2
@@ -8,15 +7,9 @@ import numpy as np
 import torch
 from PIL import Image
 
-from .observations import observe
+from .observations import project
 
-SPLITS = Path(__file__).resolve().parents[1] / "splits"
 SHAPES = {"raw": (4, 3, 512, 512), "K": (4, 3, 3), "T": (4, 4, 4), "Z": (4, 512, 512)}
-
-
-def read_split(name):
-    with (SPLITS / name).open(encoding="utf8", newline="") as f:
-        return list(csv.DictReader(f))
 
 
 def read_input(path):
@@ -38,19 +31,23 @@ def read_seed(path, default=4242):
 
 
 class TrainingSet:
+    """Groups inputs/<name>.npz with a blurred target, and its clean version clean/<name>.png."""
+
     def __init__(self, root):
         self.root = Path(root)
-        self.rows = {r["key"]: r for r in read_split("train.csv")}
+        self.names = sorted(p.stem for p in (self.root / "inputs").glob("*.npz"))
+        if not self.names:
+            raise ValueError(f"No groups in {self.root / 'inputs'}")
 
-    def views(self, key):
-        return read_input(self.root / "inputs" / f"{key}.npz")
+    def views(self, name):
+        return read_input(self.root / "inputs" / f"{name}.npz")
 
-    def target(self, key):
-        with Image.open(self.root / "clean" / f"{key}.png") as im:
+    def target(self, name):
+        with Image.open(self.root / "clean" / f"{name}.png") as im:
             y = np.asarray(im.convert("RGB")).copy()
         return torch.from_numpy(y).permute(2, 0, 1).float() / 127.5 - 1.0
 
-    def stream(self, seed, aligned=True):
+    def stream(self, seed):
         """Yield the four views, their masks and the clean target.
 
         The four kinds of sample cycle through: clean references, one reference with a
@@ -58,9 +55,9 @@ class TrainingSet:
         """
         rng = np.random.default_rng(seed)
         while True:
-            order = rng.permutation(list(self.rows)).tolist()
-            for i, key in enumerate(order):
-                raw, K, T, Z = self.views(key)
+            order = rng.permutation(self.names).tolist()
+            for i, name in enumerate(order):
+                raw, K, T, Z = self.views(name)
                 kind = i % 4
                 refs = rng.permutation([1, 2, 3]).tolist()
                 if kind in (1, 3):
@@ -71,10 +68,10 @@ class TrainingSet:
                     mask = ((yy - cy) / ry) ** 2 + ((xx - cx) / rx) ** 2 <= 1
                     raw[refs[0], :, mask] = other[refs[0], :, mask]
                 if kind in (2, 3):
-                    sigma = float(self.rows[key]["sigma"])
+                    sigma = rng.uniform(5, 12)
                     for j in refs[1:] if kind == 2 else refs[1:2]:
                         blurred = cv2.GaussianBlur(raw[j].transpose(1, 2, 0), (0, 0), sigma)
                         raw[j] = blurred.transpose(2, 0, 1)
-                x, m, _ = observe(raw, K, T, Z, aligned)
+                x, m = project(raw, K, T, Z)
                 perm = [0] + rng.permutation([1, 2, 3]).tolist()
-                yield x[perm], m[perm], self.target(key)[None].cuda()
+                yield x[perm], m[perm], self.target(name)[None].cuda()
