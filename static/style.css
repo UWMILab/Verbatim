@@ -7,6 +7,7 @@ h1 { margin: 0; font-size: 38px; line-height: 1.2; font-weight: 500; letter-spac
 h1 b { font-weight: 700; }
 .by { margin: 12px 0 0; font-size: 19px; }
 .at { margin: 2px 0 0; color: var(--soft); }
+h1 + .at { margin-top: 12px; }
 .links { margin: 13px 0 0; display: flex; justify-content: center; gap: 10px; }
 .links span, .links a { background: #363b41; color: #fff; border-radius: 999px; padding: 5px 17px; font-size: 15px; } .links a { text-decoration: none; } .links a:hover { background: #17804b; }
 .links i { font-style: normal; opacity: .62; margin-left: 4px; font-size: 14px; }
