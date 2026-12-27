@@ -1,6 +1,6 @@
 # Verbatim: Anchored Detail Transfer for Multi-View Image Restoration
 
-[Project page](https://vanilaaaaaaaa.github.io/Verbatim/)
+[Project page](https://uwmilab.github.io/Verbatim/)
 
 Verbatim restores a blurred photo with the help of three other views of the same scene. It projects each reference into the view of the target, keeps the references fixed while it generates the target, and learns in training which view to read at each place. The model is a LoRA on [Wan 2.1 VACE 1.3B](https://huggingface.co/Wan-AI/Wan2.1-VACE-1.3B-diffusers).
 
@@ -9,7 +9,7 @@ Verbatim restores a blurred photo with the help of three other views of the same
 Python 3.12 and an NVIDIA GPU with bfloat16 support.
 
 ```bash
-git clone --depth 1 https://github.com/VANILAAAAAAAA/Verbatim.git
+git clone --depth 1 https://github.com/UWMILab/Verbatim.git
 cd Verbatim
 pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128
 hf download Wan-AI/Wan2.1-VACE-1.3B-diffusers --include "transformer/*" --include "vae/*" --local-dir wan-base
