@@ -76,9 +76,8 @@ python train.py --data data/train --base wan-base --out runs/verbatim
 ## Citation
 
 ```bibtex
-@misc{chen2026verbatim,
+@misc{verbatim2026,
   title  = {Verbatim: Anchored Detail Transfer for Multi-View Image Restoration},
-  author = {Chen, Xisheng and Sha, Yetong and Cheng, Zhi-Qi},
   year   = {2026}
 }
 ```
