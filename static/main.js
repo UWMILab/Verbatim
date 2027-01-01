@@ -179,4 +179,14 @@
       const p = panels[0]; svg.setAttribute("viewBox", `0 0 ${p.w} ${p.h}`); frame.setAttribute("points", scene.corners.map(c => rooms.at(c, view, p).map(v => v.toFixed(1)).join(",")).join(" ")); if (t0 > HOLD && !held && !root.classList.contains("wait")) open((s + 1) % SCENES.length);
     });
   })();
+
+  // ---- film: runs while it is in view; once the visitor has paused it, it waits for the visitor
+  (function () {
+    const film = $("#video video"); let ours = false, held = calm;
+    film.addEventListener("pause", () => { if (!ours) held = true; ours = false; }); film.addEventListener("play", () => { held = false; });
+    new IntersectionObserver(v => {
+      const seen = v[v.length - 1].intersectionRatio >= .5;
+      if (seen && film.paused && !held) film.play().catch(() => {}); else if (!seen && !film.paused) { ours = true; film.pause(); }
+    }, { threshold: .5 }).observe(film);
+  })();
 })();

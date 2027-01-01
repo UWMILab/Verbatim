@@ -17,6 +17,7 @@ h2 { margin: 0 0 6px; font-size: 28px; line-height: 1.25; font-weight: 500; lett
 section > p { margin: 0 auto 20px; font-size: 17px; max-width: 920px; color: var(--soft); text-wrap: balance; }
 section > p.lead { margin: 24px auto 0; font-size: 22px; line-height: 1.45; color: var(--ink); }
 .stage canvas { display: block; width: 100%; }
+#video { scroll-margin-top: 28px; } #video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
 .thumbs { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .thumbs button { width: 56px; height: 56px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; cursor: pointer; opacity: .5; background: none; transition: opacity .2s; }
 .thumbs button:hover { opacity: .85; }
