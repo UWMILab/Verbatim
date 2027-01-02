@@ -54,9 +54,10 @@
         this.bind("a", s.back, 3, SH); this.bind("b", null); this.bind("u", null); gl.uniform1f(g.u("size"), Math.max(1.5 * f, 2.6 * s.sfit[0] / 512 * z));
         if (whole) { this.bind("c", s.colour, 3, UB, true); gl.colorMask(true, true, true, true); gl.drawArrays(gl.POINTS, 0, s.count); continue; }
         this.bind("c", s.grey, 1, UB, true); gl.colorMask(true, false, false, false); gl.drawArrays(gl.POINTS, 0, Math.round(s.count * .7));
-        const m = s.methods[p.method]; this.bind("u", s.sweep, 2, UB, true); gl.uniform1f(g.u("size"), Math.max(1.5 * f, (s.n > 20000 ? 2.2 : 1.6) * s.space * z)); gl.uniform1f(g.u("clock"), p.clock);
+        const m = s.methods[p.method]; gl.uniform1f(g.u("unit"), m.step || s.step); gl.uniform3fv(g.u("origin"), m.origin || s.origin); this.bind("u", s.sweep, 2, UB, true); gl.uniform1f(g.u("size"), Math.max(1.5 * f, (s.n > 20000 ? 2.2 : 1.6) * s.space * z)); gl.uniform1f(g.u("clock"), p.clock);
         this.bind("a", m.a, 3, SH); this.bind("b", m.b, 3, SH); gl.clear(gl.DEPTH_BUFFER_BIT); this.bind("c", s.light, 1, UB, true); gl.colorMask(false, true, false, false); gl.drawArrays(gl.POINTS, 0, s.n);
         if (p.clock > 0) { gl.clear(gl.DEPTH_BUFFER_BIT); this.bind("c", m.light, 1, UB, true); gl.uniform1f(g.u("green"), 1); gl.colorMask(false, false, true, false); gl.drawArrays(gl.POINTS, 0, s.n); }
+        gl.uniform1f(g.u("unit"), s.step); gl.uniform3fv(g.u("origin"), s.origin);
       }
       gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(this.mix); for (const n of ["a", "b", "c", "u"]) { const a = g.a(n); if (a >= 0) gl.disableVertexAttribArray(a); }
       const a = this.mix.a("a"); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform2f(this.mix.u("d"), q > 1 ? 1 / W : 0, q > 1 ? 1 / H : 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

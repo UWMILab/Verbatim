@@ -95,13 +95,13 @@
 
   // ---- text: places on a point cloud, and what the OCR model reads there in every picture
   (function () {
-    const SCENES = [["globe", "Globe"], ["books", "Books"], ["shelf", "Shelf"]], NAMES = ["Blurred", "NAFNet", "Restormer", "SeedVR2", "VRT", "RVRT", "GARD", "SIR-Diff", "Verbatim"], W = 280, H = 116, NS = "http://www.w3.org/2000/svg";
+    const SCENES = [["globe", "Globe"], ["books", "Books"], ["shelf", "Shelf"]], NAMES = ["Blurred", "NAFNet", "Restormer", "SeedVR2", "VRT", "RVRT", "GAURA", "GARD", "SIR-Diff", "Verbatim"], W = 280, H = 116, NS = "http://www.w3.org/2000/svg";
     const root = $("#text .words"), canvas = make("canvas"), marks = make("div", { className: "marks" }), line = document.createElementNS(NS, "svg"), clean = make("figure", { className: "clean" }), left = make("div", { className: "cloud" }, canvas, line, marks, clean), reads = make("div", { className: "reads" }), strip = make("div", { className: "thumbs" });
     line.append(document.createElementNS(NS, "path")); canvas.setAttribute("aria-label", "Point cloud of the scene with numbered places"); root.append(left, reads); root.after(strip); [["back", "\u2039", "Previous place", -1], ["on", "\u203a", "Next place", 1]].forEach(([k, t, name, d]) => { const b = make("button", { type: "button", className: "turn " + k, textContent: t, title: name }); b.setAttribute("aria-label", name); b.addEventListener("click", () => { still = true; pick((part + d + dots.length) % dots.length); }); left.append(b); });
-    const crop = () => make("div", { className: "crop" }), cards = NAMES.map((n, i) => { const c = { crop: crop(), count: make("span"), text: make("p") }; reads.append(make("figure", { className: i === 8 ? "ours" : "" }, c.crop, make("figcaption", {}, make("b", { textContent: n }), c.count), c.text)); return c; }), pure = crop(); clean.append(pure, make("figcaption", { textContent: "Clean photo" }));
+    const crop = () => make("div", { className: "crop" }), cards = NAMES.map((n, i) => { const c = { crop: crop(), count: make("span"), text: make("p") }; reads.append(make("figure", { className: i === 9 ? "ours" : "" }, c.crop, make("figcaption", {}, make("b", { textContent: n }), c.count), c.text)); return c; }), pure = crop(); clean.append(pure, make("figcaption", { textContent: "Clean photo" }));
     const cloud = new window.VerbatimCloud(canvas), view = { yaw: 0, pitch: .2, far: 3.6, look: [0, 0, 0] }, goal = { yaw: 0, pitch: .2, far: 3.6, look: [0, 0, 0] }; let s = 0, part = 0, scene = null, dots = [], still = calm, next = 0, sway = 0, range = [0, 0];
     const mark = thumbs(strip, SCENES.map(x => x[1]), n => `assets/words/${n.toLowerCase()}.webp`, i => { still = true; open(i); });
-    const paint = (e, src, i) => { e.style.backgroundImage = `url(${src})`; e.style.backgroundPosition = `0 ${100 * i / 9}%`; };
+    const paint = (e, src, i) => { e.style.backgroundImage = `url(${src})`; e.style.backgroundPosition = `0 ${100 * i / 10}%`; };
     function pick(i, now) {
       part = i; next = 0; const P = scene.parts[i], src = `assets/words/${SCENES[s][0]}${i}.webp`; dots.forEach((d, k) => d.e.setAttribute("aria-pressed", String(k === i)));
       cards.forEach((c, m) => {
@@ -112,7 +112,7 @@
         }
         c.crop.replaceChildren(svg); c.count.textContent = `${right} / ${P.words.length}`; c.count.className = right ? "good" : ""; c.text.title = said.map(e => e.textContent || "").join(" ").replace(/\s+/g, " "); c.text.replaceChildren(...(said.length ? said : [make("span", { className: "none", textContent: "nothing read" })]));
       });
-      paint(pure, src, 9); const n = dots[i].n, q = dots[i].q, round = SCENES[s][0] === "globe";
+      paint(pure, src, 10); const n = dots[i].n, q = dots[i].q, round = SCENES[s][0] === "globe";
       const yaw = Math.atan2(n[0], n[2]); goal.yaw = yaw; goal.pitch = clamp(Math.asin(n[1]), -.3, .9); goal.far = round ? 2.95 : SCENES[s][0] === "books" ? 1.5 : 2.5; goal.look = round ? [0, 0, 0] : q.map(v => v * (SCENES[s][0] === "books" ? .85 : .5));
       if (now) { Object.assign(view, goal, { look: goal.look.slice() }); }
     }
@@ -136,7 +136,7 @@
 
   // ---- occlusion: the same target with one clear reference at a time, projected onto the target
   (function () {
-    const root = $("#occlusion .choice"), C = D.choice, KEYS = Object.keys(C), COLS = [["sirdiff", "SIR-Diff"], ["gard", "GARD"], ["verbatim", "Verbatim"], ["truth", "GT"]], hue = ["#ffca0e", "#f47828"], N = 32; let n = 0, on = 0, still = calm, wait = 0, shot = null, t = 9;
+    const root = $("#occlusion .choice"), C = D.choice, KEYS = Object.keys(C), COLS = [["gaura", "GAURA"], ["sirdiff", "SIR-Diff"], ["gard", "GARD"], ["verbatim", "Verbatim"], ["truth", "GT"]], hue = ["#ffca0e", "#f47828"], N = 32; let n = 0, on = 0, still = calm, wait = 0, shot = null, t = 9;
     const pct = v => 100 * v + "%", frame = (i, x, y, w, h, name) => { const b = make("i", { className: "box" }); Object.assign(b.style, { left: pct(x), top: pct(y), width: pct(w), height: pct(h), borderColor: hue[i] }); if (name) b.append(make("em", { textContent: name })); return b; };
     const target = make("div", { className: "pic" }), refs = [0, 1].map(i => { const b = make("button", { type: "button", className: "pic" }); b.addEventListener("click", () => { still = true; pick(i); }); return b; }), rows = [0, 1].map(i => ({ name: make("b"), state: make("span"), cells: COLS.map(([id]) => make("div", { className: "cell " + id, style: `border-color:${hue[i]}` })) }));
     const canvas = make("canvas", { width: 512, height: 512 }), g = canvas.getContext("2d"), over = make("div", { className: "over" }), moved = make("div", { className: "pic" }, canvas, over), arrow = () => make("span", { className: "arrow", textContent: "\u2192" });
@@ -150,7 +150,7 @@
     }
     function pick(i) {
       on = i; wait = 0; refs.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i))); const c = C[KEYS[n]], im = c.moved[i]; shot = null; im.decode().catch(() => 0).then(() => { if (c.moved[on] === im) { shot = { im, from: c.photos[i].from }; t = calm ? 9 : 0; paint(); } });
-      rows.forEach((r, j) => { const seen = j === i; r.state.textContent = seen ? "visible" : "hidden"; r.state.className = seen ? "good" : ""; r.cells.forEach((e, m) => { if (m < 3) { e.children[1].style.opacity = i; e.classList.toggle("tick", m === 2 && seen); } }); });
+      rows.forEach((r, j) => { const seen = j === i; r.state.textContent = seen ? "visible" : "hidden"; r.state.className = seen ? "good" : ""; r.cells.forEach((e, m) => { if (m < 4) { e.children[1].style.opacity = i; e.classList.toggle("tick", m === 3 && seen); } }); });
     }
     // every block of the projected picture starts at its place in the reference photo and moves to its place in the target
     function paint() {
@@ -162,9 +162,9 @@
 
   // ---- three dimensions: the surface seen from a clean reference (purple), then the surface of the restored target (green), all methods at once
   (function () {
-    const root = $("#rooms .rooms"), SCENES = [["window", "Window"], ["floor", "Floor"], ["vase", "Vase"], ["sign", "Sign"]], ALL = [[null, "Ground truth"], ["sirdiff", "SIR-Diff"], ["gard", "GARD"], ["verbatim", "Verbatim"]], NS = "http://www.w3.org/2000/svg";
-    const canvas = make("canvas"), rooms = new window.VerbatimRooms(canvas), svg = document.createElementNS(NS, "svg"), frame = document.createElementNS(NS, "polygon"); svg.append(frame); canvas.setAttribute("aria-label", "Point clouds of a clean reference and of the restored target for three methods"); root.append(canvas);
-    const cards = ALL.map(([id, t]) => { const img = make("img", { alt: "" }), view = make("div", { className: "view" }); root.append(make("figure", { className: id === "verbatim" ? "ours" : "" }, make("div", { className: "shot" }, make("b", { textContent: t }), img), view)); return { id, img, view }; }); cards[0].view.append(svg);
+    const root = $("#rooms .rooms"), SCENES = [["window", "Window"], ["floor", "Floor"], ["vase", "Vase"], ["sign", "Sign"]], ALL = [[null, "Ground truth"], ["gaura", "GAURA"], ["sirdiff", "SIR-Diff"], ["gard", "GARD"], ["verbatim", "Verbatim"]], NS = "http://www.w3.org/2000/svg";
+    const canvas = make("canvas"), rooms = new window.VerbatimRooms(canvas), svg = document.createElementNS(NS, "svg"), frame = document.createElementNS(NS, "polygon"); svg.append(frame); canvas.setAttribute("aria-label", "Point clouds of a clean reference and of the restored target for four methods"); root.append(canvas);
+    const cards = ALL.map(([id, t]) => { const img = make("img", { alt: "" }), view = make("div", { className: "view" }); root.append(make("figure", { className: id === "verbatim" ? "ours" : id ? "" : "whole" }, make("div", { className: "shot" }, make("b", { textContent: t }), img), view)); return { id, img, view }; }); cards[0].view.append(svg);
     const strip = make("div", { className: "thumbs" }); root.after(strip); const mark = thumbs(strip, SCENES.map(x => x[1]), n => `assets/rooms3/${n.toLowerCase()}.webp`, i => { held = true; open(i); }), HOLD = 9;
     let s = 0, scene = null, t0 = 0, turn = [0, 0], free = false, held = calm, sway = 0;
     const get = k => points("VERBATIM_ROOMS", k, `assets/rooms3/${k}.js`);
