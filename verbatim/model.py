@@ -1,4 +1,10 @@
-"""Wan 2.1 VACE 1.3B with LoRA on self-attention and feed-forward layers."""
+"""Wan 2.1 VACE 1.3B with LoRA on self-attention and feed-forward layers.
+
+The four views form a sequence of four frames with the target first. Each frame has 32 x 32 tokens,
+so a token stands for a 16 x 16 patch, and self-attention over the 4,096 tokens lets the target read
+from the references. The VACE branch adds the fixed control to the blocks at every step. Only the
+LoRA weights are trained.
+"""
 
 import functools
 from pathlib import Path
@@ -28,7 +34,11 @@ def rotary(x, cos, sin):
 
 
 class ViewAttention:
-    """Self-attention that records its queries and keys in the layers net.layers."""
+    """Self-attention that keeps the queries and keys of the blocks in net.layers.
+
+    The view loss reads them, so the supervision reaches the same projections that carry detail from
+    the references to the target. net.masks can hide tokens from a block (experiments only).
+    """
 
     def __init__(self, net, layer):
         self.net = net
@@ -46,7 +56,9 @@ class ViewAttention:
             k = rotary(k, *rotary_emb)
         if self.layer in self.net.layers:
             self.net.record.setdefault(self.layer, (q, k))
-        x = F.scaled_dot_product_attention(*(a.transpose(1, 2) for a in (q, k, v)))
+        x = F.scaled_dot_product_attention(
+            *(a.transpose(1, 2) for a in (q, k, v)), attn_mask=self.net.masks.get(self.layer)
+        )
         x = x.transpose(1, 2).flatten(2, 3).type_as(hidden_states)
         return attn.to_out[1](attn.to_out[0](x))
 
@@ -87,6 +99,7 @@ class Network:
 
         self.layers = set()
         self.record = {}
+        self.masks = {}
         tr = WanVACETransformer3DModel.from_pretrained(
             str(base), subfolder="transformer", torch_dtype=torch.bfloat16
         )

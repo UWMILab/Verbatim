@@ -56,7 +56,46 @@ python infer.py data/my_photos outputs/my_photos --base wan-base
 python train.py --data data/train --base wan-base --out runs/verbatim
 ```
 
-`data/train/inputs` holds four-view NPZ files with depth and a blurred target, and `data/train/clean` the clean target of each as a PNG file of the same name. Training continues from our weights, or from Wan 2.1 with `--scratch`.
+`data/train/inputs` holds four-view NPZ files with depth, a blurred target and clear references, and `data/train/clean` the clean target of each as a PNG file of the same name. Training continues from our weights, or from Wan 2.1 with `--scratch`.
+
+## Experiments
+
+[`data_index`](data_index/README.md) lists the data of every experiment in the paper with the original file names, crops, cameras, blur kernels and seeds, and where to download the data sets. Three scripts turn the downloads into inputs:
+
+```bash
+depth-env/bin/python experiments/prepare_realx3d.py raw/RealX3D data/RealX3D
+depth-env/bin/python experiments/prepare_motion.py ETH3D raw/ETH3D data/ETH3D
+depth-env/bin/python experiments/prepare_motion.py Hypersim raw/Hypersim data/Hypersim
+depth-env/bin/python experiments/prepare_motion.py ScanNet++_iPhone raw/DA3-BENCH/scannetpp data/ScanNet++ --blurred raw/GARD-eval-bench/scannetpp
+depth-env/bin/python experiments/prepare_text.py raw/STRinGS-360 data/text
+```
+
+Restore and score them, here RealX3D with clear references and the printed words:
+
+```bash
+pip install lpips DISTS-pytorch
+python infer.py data/RealX3D/inputs outputs/RealX3D --base wan-base
+python experiments/score_images.py outputs/RealX3D data/RealX3D/clean --setting clear
+python infer.py data/text/inputs outputs/text --base wan-base
+python experiments/read_words.py outputs/text
+```
+
+For the local regions, prepare the inputs with `--switch`, which clears one reference at a time. For the character edits, prepare them with `--edits`. Restore them in the same way, then score them:
+
+```bash
+python experiments/score_images.py outputs/RealX3D data/RealX3D/clean --setting visible --regions regions.csv
+python experiments/read_words.py outputs/text --edits replaced
+```
+
+The ablations run on any input of `infer.py`:
+
+```bash
+python experiments/inference_variants.py examples/inputs outputs/variants --base wan-base
+python experiments/block_attention.py examples/inputs outputs/blocked --base wan-base --reference 1 --region near
+python experiments/view_weights.py examples/inputs outputs/view_weights --base wan-base
+```
+
+The first replaces one design choice, the second blocks the target from parts of a reference, and the third maps the view that the target reads at each place. `--help` explains the options of each script.
 
 ## Configuration
 
@@ -65,9 +104,14 @@ python train.py --data data/train --base wan-base --out runs/verbatim
 | Views | 1 target and 3 references, 512 x 512 |
 | Sampling | 25 Euler steps from t = 1/2, empty prompt |
 | LoRA | rank 16, self-attention and feed-forward layers of the DiT and VACE blocks |
-| Training data | [Hypersim](https://github.com/apple/ml-hypersim) |
-| Training | AdamW, weight decay 0.01, 2 samples per update, about 3,000 updates |
-| Learning rate | 3e-5, 2e-5 after 114 updates, 1.5e-5 after another 192 |
+| Training data | 20,328 groups from 305 scenes of [Hypersim](https://github.com/apple/ml-hypersim) |
+| Blur | motion, 10 to 100 px, or defocus, 4 to 14 px radius, drawn for each view |
+| References | all blurred, one clear, all clear or complementary, in equal parts |
+| View loss | attention of DiT blocks 20 to 29 |
+| Training | AdamW, weight decay 0.01, 16 groups per update, 4,336 updates from Wan 2.1 |
+| Learning rate | warm-up to 1e-4 over 100 updates, cosine from update 2,168 down to 1e-5 |
+
+These are the settings of our weights, `weights/verbatim.safetensors`. `train.py` is a compact version of our training, and the appendix of the paper gives the full settings.
 
 ## License
 

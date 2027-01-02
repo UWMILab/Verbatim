@@ -1,4 +1,8 @@
-"""Restore the first view of four-view inputs."""
+"""Restore the first view of four-view inputs.
+
+Project the references into the target camera, encode the aligned views, then sample the target
+alone.
+"""
 
 import argparse
 from pathlib import Path
@@ -14,7 +18,8 @@ from verbatim.observations import encode, project
 
 @torch.no_grad()
 def restore(net, views, seed):
-    c, ctl = encode(net.codec, *project(*views))
+    frames, masks, _ = project(*views)
+    c, ctl = encode(net.codec, frames, masks)
     rgb = net.codec.decode(predict(net, c, ctl, seed))[0].float()
     rgb = ((rgb.clamp(-1, 1) + 1) * 127.5).round().byte()
     return Image.fromarray(rgb.permute(1, 2, 0).cpu().numpy())

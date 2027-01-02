@@ -1,4 +1,10 @@
-"""Training objective: flow matching, view and image losses."""
+"""View-supervised training (method, Training).
+
+    L = L_view + (1 - t) L_img + L_flow
+
+Flow matching alone never says which of the four aligned views to read. No label for that exists,
+but the clean target Y gives it away: at every place the right choice is the view that looks like Y.
+"""
 
 import torch
 import torch.nn.functional as F
@@ -44,13 +50,20 @@ class ImageLoss(nn.Module):
 
 
 def view_loss(record, frames, truth):
-    """Compare the clean target with the aligned views mixed by their attention weights."""
+    """L_view, the error of the aligned views mixed by their attention weights.
+
+        R[p] = sum_i a_i(p) W_i[p],     L_view = |R - Y| + |grad R - grad Y|
+
+    The weights sum to one over four observed patches, so R holds only what some view shows. The
+    loss falls by choosing the right view and cannot fall by generating.
+    """
     w = view_weights(record).view(4, 1, 32, 1, 32, 1)
     read = (frames.reshape(4, 3, 32, 16, 32, 16) * w).sum(0).reshape(1, 3, 512, 512)
     return F.l1_loss(read, truth) + gradient_l1(read, truth)
 
 
 def training_loss(net, image_loss, frames, masks, truth, rng):
+    """Loss of one group at a random time t in [0, 1/2]."""
     with torch.no_grad():
         c, ctl = encode(net.codec, frames, masks)
         clean = net.codec.encode(truth).float()
@@ -62,6 +75,8 @@ def training_loss(net, image_loss, frames, masks, truth, rng):
     flow = F.mse_loss(v[:, :, 0], goal)
     view = view_loss(record, frames, truth)
 
+    # L_img decodes a crop of the clean estimate z_t - t v_0 and compares it with Y. Its weight
+    # 1 - t grows as the noise decreases.
     y, x = torch.randint(0, 65 - CROP, (2,), generator=rng).tolist()
     estimate = z - t * v[:, :, 0]
     restored = net.codec.decode(estimate[:, :, y : y + CROP, x : x + CROP])
