@@ -87,6 +87,17 @@ python experiments/score_images.py outputs/RealX3D data/RealX3D/clean --setting 
 python experiments/read_words.py outputs/text --edits replaced
 ```
 
+`score_images.py` reports LPIPS, DISTS and the recall and precision of contours. For MUSIQ and DreamSim, install `pyiqa` and `dreamsim` and add `--metrics musiq dreamsim`.
+
+`score_geometry.py` reconstructs each restored target together with a clean held-out view using [VGGT](https://github.com/facebookresearch/vggt), and compares cameras and points with the depth of the data set. With `--stereo`, it matches the two views by plane sweeping instead:
+
+```bash
+pip install scipy h5py einops
+pip install --no-deps git+https://github.com/facebookresearch/vggt.git@a288dd0f14786c93483e45524328726ab7b1b4ce
+python experiments/score_geometry.py RealX3D outputs/RealX3D raw/RealX3D --setting clear
+python experiments/score_geometry.py RealX3D outputs/RealX3D raw/RealX3D --setting clear --stereo
+```
+
 The ablations run on any input of `infer.py`:
 
 ```bash

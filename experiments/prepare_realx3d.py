@@ -12,8 +12,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from colmap import pose
-from index import VIEWS, read_table, save_clean, save_input, select, switched
+from index import VIEWS, pose, read_table, save_clean, save_input, select, switched
 from PIL import Image
 
 from verbatim import depth

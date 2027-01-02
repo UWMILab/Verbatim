@@ -10,8 +10,16 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from colmap import read_colmap
-from index import VIEWS, read_kernels, read_table, save_clean, save_input, select, switched
+from index import (
+    VIEWS,
+    read_colmap,
+    read_kernels,
+    read_table,
+    save_clean,
+    save_input,
+    select,
+    switched,
+)
 from PIL import Image
 
 from verbatim import depth

@@ -4,9 +4,9 @@ These tables list the data of every experiment in the paper by the original file
 
 | Data set | Used for | Download | Terms |
 |---|---|---|---|
-| RealX3D | tests with real defocus | [ToferFish/RealX3D](https://huggingface.co/datasets/ToferFish/RealX3D): `data_4/data4_defocus_strong.tar.gz`, `data_4/data4_dynamic.tar.gz` | MIT |
+| RealX3D | tests with real defocus | [ToferFish/RealX3D](https://huggingface.co/datasets/ToferFish/RealX3D): `data_4/data4_defocus_strong.tar.gz`, `data_4/data4_dynamic.tar.gz`; for the depth, the scenes of `pointclouds/`, extracted into a folder of this name | MIT |
 | ETH3D | tests with motion blur | [eth3d.net](https://www.eth3d.net/datasets): `multi_view_training_dslr_undistorted.7z` | see the website |
-| Hypersim | training, tests with motion blur | [apple/ml-hypersim](https://github.com/apple/ml-hypersim): `scene_cam_XX_final_hdf5/frame.XXXX.color.hdf5` of the listed scenes | CC BY-SA 3.0 |
+| Hypersim | training, tests with motion blur | [apple/ml-hypersim](https://github.com/apple/ml-hypersim): `scene_cam_XX_final_hdf5/frame.XXXX.color.hdf5` of the listed scenes; for the depth, `depth_meters` and `render_entity_id` of the same frames in `scene_cam_XX_geometry_hdf5` | CC BY-SA 3.0 |
 | ScanNet++ | tests with motion blur | access from [ScanNet++](https://scannetpp.mlsg.cit.tum.de/scannetpp/), then `scannetpp.zip` of [DA3-BENCH](https://huggingface.co/datasets/depth-anything/DA3-BENCH) for the clean iPhone frames and `scannetpp/` of [GARD-eval-bench](https://huggingface.co/datasets/jinlovespho/GARD-eval-bench) for the blurred ones | ScanNet++ Terms of Use |
 | STRinGS-360 | text | [strings-official/STRinGS](https://github.com/strings-official/STRinGS) | see the project page |
 
@@ -21,7 +21,7 @@ These tables list the data of every experiment in the paper by the original file
 | Local contours | the same 186 RealX3D targets and reference pairs | `regions.csv` |
 | Distractor regions | 369 regions on the same 186 RealX3D targets | `distractors.csv` |
 | Two-view reconstruction | 192 RealX3D and 274 Hypersim targets | `reconstruction.csv` |
-| Stereo depth, held-out photograph | the same 192 RealX3D targets | `reconstruction.csv` |
+| Stereo depth, held-out photograph | the same 192 RealX3D targets and the local regions | `reconstruction.csv`, `regions.csv` |
 | Ablation | the 186 RealX3D targets of the local regions and the 400 character edits | `regions.csv`, `text_edits.csv` |
 | Attention blocking | 16 RealX3D targets, two references each | `attention.csv` |
 | Training | 20,328 Hypersim groups in 305 scenes, none of them a test scene | `train.csv` |
